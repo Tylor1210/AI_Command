@@ -1,29 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from './api';
-import { initializeApp } from 'firebase/app';
-import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from 'firebase/auth';
 import { RefreshCw, Edit, Send, Repeat, Plus, Zap, Trash2, Clock, CheckCircle, Save, X, TrendingUp, FileText, Calendar, Layout, Archive } from 'lucide-react';
 import ThemeToggle from './components/ThemeToggle';
 import StatsCard from './components/StatsCard';
-import LoadingSpinner from './components/LoadingSpinner';
-import { getFirestore } from 'firebase/firestore';
 import { Sparkles, Settings } from 'lucide-react';
-import AutopilotView from './components/AutopilotView';
 import SettingsView from './components/SettingsView';
-
-// Firebase configuration
-const firebaseConfig = {
-    apiKey: "AIzaSyBR4-8o3jSPB8ab-TdCWpi4CdoHhk07jeg",
-    authDomain: "groveai-acf1a.firebaseapp.com",
-    projectId: "groveai-acf1a",
-    storageBucket: "groveai-acf1a.firebasestorage.app",
-    messagingSenderId: "866033648310",
-    appId: "1:866033648310:web:885f57389a502823849c17",
-    measurementId: "G-SHNGH9YXKL"
-};
-
-// Use custom token if available
-const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
 
 const PLATFORMS = ['LinkedIn', 'Instagram', 'X', 'Facebook'];
 const POST_TYPES = ['Feed Post', 'Story', 'Reel'];
@@ -426,9 +407,6 @@ const EditModal = ({ isOpen, onClose, post, onSave, alertMessage }) => {
 
 // Main App Component
 const Dashboard = () => {
-    const [auth, setAuth] = useState(null);
-    const [userId, setUserId] = useState(null);
-    const [isAuthReady, setIsAuthReady] = useState(false);
     const [posts, setPosts] = useState([]);
 
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -459,45 +437,6 @@ const Dashboard = () => {
     const totalPosts = posts.length;
     const readyToPublish = posts.filter(p => p.aiStatus === 'Ready to Post').length;
     const published = posts.filter(p => p.aiStatus === 'Published').length;
-
-    // Firebase Initialization (Auth only)
-    useEffect(() => {
-        try {
-            const firebaseApp = initializeApp(firebaseConfig);
-            const firebaseAuth = getAuth(firebaseApp);
-
-            setAuth(firebaseAuth);
-            const db = getFirestore(firebaseApp);
-
-            const attemptSignIn = async () => {
-                try {
-                    if (initialAuthToken) {
-                        await signInWithCustomToken(firebaseAuth, initialAuthToken);
-                    } else {
-                        await signInAnonymously(firebaseAuth);
-                    }
-                } catch (error) {
-                    console.error("Firebase Sign-in Failed:", error);
-                }
-            };
-
-            attemptSignIn();
-
-            const unsubscribe = onAuthStateChanged(firebaseAuth, (user) => {
-                if (user) {
-                    setUserId(user.uid);
-                } else {
-                    setUserId(null);
-                }
-                setIsAuthReady(true);
-            });
-
-            return () => unsubscribe();
-
-        } catch (error) {
-            console.error("Firebase Initialization Failed:", error);
-        }
-    }, []);
 
     // API Data Fetching
     useEffect(() => {
@@ -555,7 +494,6 @@ const Dashboard = () => {
         }
 
         try {
-            // Call your API instead of Firebase
             const result = await api.updatePost(updatedPost.id, updatedPost);
 
             if (result.success) {
@@ -594,17 +532,6 @@ const Dashboard = () => {
             console.error("Failed to update post status:", error);
         }
     }, []);
-
-    if (!isAuthReady) {
-        return (
-            <div className="flex items-center justify-center min-h-screen" style={{ backgroundColor: 'var(--bg-primary)' }}>
-                <LoadingSpinner size="lg" color="primary" />
-                <span className="ml-3 text-lg font-medium" style={{ color: 'var(--text-secondary)' }}>
-                    Initializing AI Automation Dashboard...
-                </span>
-            </div>
-        );
-    }
 
     const filteredPosts = posts.filter(p => {
         if (activeTab === 'queue') {
